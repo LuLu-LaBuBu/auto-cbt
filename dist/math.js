@@ -38,26 +38,21 @@ export function parse(source){
  return fn
 }
 export function env(x){return Object.fromEntries(x.values.map((n,i)=>['ABCDEFGH'[i],n]))}
-export function formula(x){
- try{
- let s=x.work.trim().replace(/^[^=+*/×÷()\n]{1,30}=/,'').replace(/=\s*[-+]?\d+\.?\d*\s*%?$/,'').replace(/=$/,'')
- if(!/[+*/÷×xX^−–-]/.test(s))return false
- let f=parse(s),g=parse(x.expr),v=env(x)
- if(/^[-+]?\d+(?:\.\d+)?(?:[+-]0|[*/]1)$/.test(s.replace(/\s/g,'')))return false
- const same=(a,b)=>Number.isFinite(a)&&Number.isFinite(b)&&Math.abs(a-b)<1e-8*Math.max(1,Math.abs(b))
- if(!same(f(v),g(v)))return false
- // Re-evaluate with changed measurements to catch accidental equalities and copied results.
- const nums=x.expr.match(/\d+\.?\d*/g)?.map(Number)||[]
- for(let [k,n] of Object.entries(v)){
-  if(nums.includes(n)||x.values.filter(q=>q===n).length>1)continue
-  for(let w of [n*1.001+0.000001,n*.998]){
-    let alt={...v,[k]:w,['#'+n]:w}
-    if(!same(f(alt),g(alt)))return false
-  }
- }
- return true
- }catch{return false}
+// Only the final answer and a requested verdict are scored.
+const units={
+ 'C':['C','쿨롱','A·s','As'],'Ω':['Ω','ohm','ohms','옴'],
+ A:['A','암페어'],Ah:['Ah','A·h','암페어시','암페어아워'],
+ '%':['%','퍼센트','프로'],N:['N','뉴턴'],V:['V','볼트'],
+ '℃':['°C','섭씨도','도','K','켈빈'],W:['W','와트'],mm:['mm','밀리미터'],
+ 'cm³':['cm3','cm^3','cc','세제곱센티미터','mL','밀리리터'],
+ L:['L','l','리터'],kPa:['kPa','킬로파스칼'],m:['m','미터']
 }
+const normalize=u=>u.normalize('NFKC').replace(/\s+/g,'').replace(/[⋅*×]/g,'·')
 export function checks(x){
- return [formula(x),x.ans[0]?.trim().replace(',','.')===x.k,!x.verdict||x.ans[1]===x.verdict]
+ const text=(x.ans[0]||'').normalize('NFKC').trim().replace('−','-')
+ const parts=text.match(/^([+-]?(?:\d+(?:[.,]\d+)?|[.,]\d+))\s*(.*)$/u)
+ const suffix=normalize(parts?.[2]||'')
+ const unitOK=x.unit?(units[x.unit]||[x.unit]).some(u=>normalize(u)===suffix):
+   !suffix || (['압축비','조향 기어비'].includes(x.t)&&suffix===':1')
+ return [!!parts&&Number(parts[1].replace(',','.'))===Number(x.k),unitOK,!x.verdict||x.ans[1]===x.verdict]
 }

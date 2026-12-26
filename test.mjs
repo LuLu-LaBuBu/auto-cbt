@@ -21,7 +21,7 @@ extra(bank).slice(0,6).forEach((b,i)=>{const x=make(b);x.ans=[x.k];record(s,x,i>
 assert.equal(mastery(s.stats['topic:냉동 사이클']).status,'기초 이해 완료')
 console.log('74 non-calculation items, shuffle, scoring, mastery OK')
 import {catalog,generate,pair} from './dist/calc.js'
-import {formula,checks,env} from './dist/math.js'
+import {checks} from './dist/math.js'
 import {figure} from './dist/diagrams.js'
 assert.equal(catalog.length,39)
 for(let n=0;n<60;n++){
@@ -34,30 +34,38 @@ for(let n=0;n<60;n++){
   assert(!x.q.includes('8%'))
   assert(figure(x).includes('table'))
   assert(Number.isFinite(Number(x.k)))
+  assert(!/Ω|℃|%|Ah|kPa|kgf|단위로/.test(figure(x)+x.q))
+  x.ans=[x.k+' '+x.unit,x.verdict]
+  for(const memo of ['', '1+1=5','중간 계산','0/0']){
+   x.work=memo
+   assert(grade(x),x.t)
+  }
   x.ans=[x.k,x.verdict]
+  assert.equal(grade(x),!x.unit)
+  x.ans=[x.k+'wrong',x.verdict]
+  assert(!grade(x))
+  x.ans=[(Number(x.k)+1)+x.unit,x.verdict]
+  assert(!grade(x))
+  x.ans=[]
   assert.equal(grade(x),null)
-  for(let trial of [x.expr,x.expr.replace(/[A-H]/g,v=>env(x)[v])]){
-   x.work=trial;assert(grade(x),x.t+' '+trial)
-  }
-  for(let trial of ['1+','a;alert(1)','1/0','0/0',x.k,x.k+'+0','abc','10000*1']){
-   x.work=trial;assert(!formula(x),x.t+' '+trial)
-  }
  }}
  assert.equal(used.size,catalog.length)
 }
-console.log('Formula rotation and validation OK')
+console.log('Answer, units, optional notes and rotation verified')
 assert.equal(bank.length,38)
 assert.equal(bank.slice(2,27).filter(x=>/않|아닌/.test(x.q)).length,14)
 assert.equal(new Set(catalog.map(x=>x.b)).size,19)
 const diff=generate(40,catalog.findIndex(x=>x.t==='뒤 차축 제동력 편차'))
 diff.values=[310,320,180,151,600,350]
-diff.work='(180-151)/350*100'
-diff.ans=['8.29','불합격']
+diff.ans=['8.29%', '불합격']
 diff.k='8.29';diff.verdict='불합격'
 assert(grade(diff))
-diff.work='(C-D)/E*100'
-assert.deepEqual(checks(diff),[false,true,true])
-diff.work='100*(C-D)/F'
+diff.work='wrong'
 assert(grade(diff))
-diff.ans[1]='합격'
+diff.ans[0]='8.29'
+assert.deepEqual(checks(diff),[true,false,true])
+diff.ans=['8.29 %','합격']
 assert(!grade(diff))
+for(let [unit,ans] of [['Ω','옴'],['Ω','Ω'],['℃','°C'],['cm³','cc'],['Ah','A·h'],['mm','㎜'],['V','볼트']]){
+ assert(checks({k:'2.00',unit,ans:['2 '+ans]}).every(Boolean))
+}

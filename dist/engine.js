@@ -11,7 +11,7 @@ x.o=[...l.map(j=>b.o[j]),...r.map(j=>b.o[j+2])]
 x.k=l.map(j=>r.indexOf(+b.k[j])+1).join('')}
 return x}
 const norm=a=>a.normalize('NFKC').toLowerCase().replace(/[\s·-]/g,'')
-export function filled(x){return (!x.calc||!!x.work.trim())&&Array.from({length:kind(x.i)==='연결형'?3:x.verdict?2:1},(_,j)=>!!x.ans[j]?.trim()).every(Boolean)}
+export function filled(x){return Array.from({length:kind(x.i)==='연결형'?3:x.verdict?2:1},(_,j)=>!!x.ans[j]?.trim()).every(Boolean)}
 export function grade(x){
 if(!filled(x))return null
 if(kind(x.i)==='단답형')return x.k.split('~').some(v=>norm(v)===norm(x.ans[0]))
@@ -21,7 +21,7 @@ return x.ans.join('')===x.k}
 export function answer(x,correct){
 let a=correct?[x.k.split('~')[0],x.verdict]:x.ans
 if(kind(x.i)==='연결형')return x.o.slice(0,3).map((s,j)=>s+' → '+(x.o[2+Number(correct?x.k[j]:a[j])]||'미선택')).join(' / ')
-if(x.calc)return (a[0]||'미응답')+' '+x.unit+(x.verdict?' · '+(a[1]||'미판정'):'')
+if(x.calc)return (a[0]||'미응답')+(correct&&x.unit?' '+x.unit:'')+(x.verdict?' · '+(a[1]||'미판정'):'')
 return x.o.length?x.o[a[0]-1]||'미응답':(a[0]||'미응답')+(x.i===39?' A':x.i===40?' % · '+(a[1]||'미판정'):'')}
 export function record(state,x,id){
 if(grade(x)===null||state.seen[x.uid])return

@@ -18,7 +18,7 @@ let resume=s&&!s.final
 app.innerHTML=`<section class="hero"><img src="piston.svg" alt=""><div class="tag">과정평가형　/　${resume?'이어서 풀기':'외부평가 1차'}</div><h1>${resume?s.title:'자동차정비산업기사'}<br>${resume?s.list.filter(filled).length+' / '+s.list.length+'문항':'실전 모의고사'}</h1><p>${resume?'진행 중인 답안이 있습니다.':'S01 연습 세트　·　40문항　·　시간제한 없음'}</p>${btn(resume?'resume':'exam',resume?'계속 풀기　→':'모의고사 시작　→','')}</section>
 <div class="row section"><h2>영역별 연습</h2><small>한 번에 5문항</small></div><div class="grid">${domains.map((d,j)=>`<button class="card" data-go="unit${j}" style="--c:${['#2c5fe0','#087868','#bb5313'][j]};--bg:${['#e8efff','#dff6ef','#fff1da'][j]}"><svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.7" stroke-linejoin="round"><path d="${icons[j]}"/></svg><b>${d}</b><small>${['냉난방 · 센서 · 통신','가솔린 · 디젤 · 배출가스','변속기 · 현가 · 조향 · 제동'][j]}</small></button>`).join('')}</div>
 <div class="row section"><h2>계산 집중 훈련</h2><small>${catalog.length}개 유형</small></div>
-<div class="item"><div><b>계산식 · 결과 · 판정</b><br><small>계산식부터 입력하세요. 판정은 학습모듈 기준입니다.</small></div>${btn('math','2문항 풀기','primary')}</div>
+<div class="item"><div><b>최종 답안 · 판정</b><br><small>답에 단위를 붙여 쓰세요. 계산 과정은 채점하지 않습니다.</small></div>${btn('math','2문항 풀기','primary')}</div>
 <div class="row section"><h2>개념 집중 훈련</h2>${btn('stats','학습 분석 ›','')}</div><p class="hint">같은 주제의 새 문제를 두 개씩 풀어 보세요. 답을 확인하면 바로 해설을 볼 수 있습니다.</p>${sets.map(([,t],j)=>`<div class="item"><b>${t}</b><span>새 문제 ${fresh(pool(j)).length} / 6　${btn('topic'+j,'2문항 풀기')}</span></div>`).join('')}
 ${resume?btn('exam','새 모의고사 시작'):''}<p class="hint">한 세트의 모의고사와 추가 개념 문제를 제공합니다. 같은 문항을 다시 풀면 학습 분석에서 제외합니다.</p>`}
 const fresh=a=>a.filter(x=>!state.seen['v1-'+x.i]),pool=j=>drills.slice(j*6,j*6+6)
@@ -34,15 +34,15 @@ let rows=exam?a:[...shuffle(fresh(a)),...shuffle(a.filter(x=>!fresh([x]).length)
 let list=rows.map(make)
 if(exam)list.push(...pair(state))
 if(id==='math')list=pair(state)
-s={rev:2,id:Date.now(),start:Date.now(),exam,title:exam?'실전 모의고사':id==='math'?'계산 집중 훈련':unit?domains[j]:sets[j][1],list,pos:0,again:id}
+s={rev:3,id:Date.now(),start:Date.now(),exam,title:exam?'실전 모의고사':id==='math'?'계산 집중 훈련':unit?domains[j]:sets[j][1],list,pos:0,again:id}
 mode='quiz';save()}
 const clock=()=>{let n=Math.floor(((s.end||Date.now())-s.start)/1000);return Math.floor(n/60)+':'+String(n%60).padStart(2,'0')}
 setInterval(()=>{if($('#timer'))$('#timer').textContent=clock()},1000)
 function inputs(x){
-if(x.calc)return `<label>① 계산식 <small>필수</small><input data-n="work" autocomplete="off" maxlength="160" placeholder="표의 기호 또는 수치로 식을 입력하세요" value="${esc(x.work)}"></label>
-<div class="keys">${[...x.values.map((_,j)=>'ABCDEFGH'[j]),'+','−','×','÷','(',')','^','abs(','sin('].map(a=>btn('key'+a,a)).join('')}</div>
-<small>등호 없이 한 줄로 입력하세요. 곱셈 기호는 생략하지 마세요. sin은 도 단위, abs는 절댓값입니다. 단위는 입력하지 마세요.</small>
-<label>② 결과 ${x.unit?'('+x.unit+')':''}<input data-n="0" inputmode="${x.limit?.[0]==='toe'?'text':'decimal'}" ${x.work.trim()?'':'disabled'} placeholder="계산식 입력 후 숫자만 입력" value="${esc(x.ans[0])}"></label>${x.verdict?'<b>③ 판정　</b>'+x.labels.map((v,i)=>btn('judge'+i,v,v===x.ans[1]?'primary':'light')).join(' '):''}`
+if(x.calc)return `<label>최종 답안<input data-n="0" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="70" placeholder="수치와 단위를 함께 입력하세요" value="${esc(x.ans[0])}"></label>
+<p class="hint">단위가 없는 값은 숫자만 입력하세요.</p>
+${x.verdict?'<b>판정　</b>'+x.labels.map((v,i)=>btn('judge'+i,v,v===x.ans[1]?'primary':'light')).join(' '):''}
+<details><summary>연습장 · 선택 사항</summary><textarea rows="3" data-n="work" aria-label="연습장" placeholder="채점에 반영되지 않습니다.">${esc(x.work)}</textarea></details>`
 if(kind(x.i)==='연결형')return x.o.slice(0,3).map((a,j)=>`<label>${a}<select data-n="${j}"><option value="">연결할 항목 선택</option>${x.o.slice(3).map((v,k)=>`<option value="${k+1}" ${x.ans[j]==k+1?'selected':x.ans.includes(String(k+1))?'disabled':''}>${v}</option>`).join('')}</select></label>`).join('')+btn('clear','연결 초기화')
 if(x.o.length)return x.o.map((o,j)=>`<button class="option ${x.ans[0]==j+1?'picked':''}" aria-pressed="${x.ans[0]==j+1}" data-go="pick${j+1}"><span class="num">${j+1}</span>${o}</button>`).join('')
 if(!x.calc)return `<label>답안<input data-n="0" autocomplete="off" placeholder="명칭 또는 용어를 입력하세요" value="${esc(x.ans[0])}"></label>`
@@ -50,16 +50,21 @@ if(!x.calc)return `<label>답안<input data-n="0" autocomplete="off" placeholder
 function mathReview(x){
  if(!x.calc)return ''
  const c=checks(x)
- return '<p>'+['계산식','결과','판정'].slice(0,x.verdict?3:2).map((f,j)=>f+' '+(c[j]?'○':'×')).join('　')+'</p>'+(!c[0]?'<small>계산식이 일치하지 않거나 해석되지 않았습니다. 중간값을 미리 계산하지 말고 표의 기호로 원식을 작성하세요.</small>':'')
+ return '<p>'+['수치','단위','판정'].slice(0,x.verdict?3:2).map((f,j)=>f+' '+(c[j]?'○':'×')).join('　')+'</p>'+(!c[1]?'<p>'+(x.unit?'답에 '+x.unit+' 단위를 정확히 붙여 쓰세요.':'단위가 없는 값입니다.')+'</p>':'')
+}
+function reference(){
+ const x=s.list[s.pos]
+ app.innerHTML=`<div class="exam panel"><h2>측정 자료 기준</h2><p class="hint">입력 자료의 측정 기준입니다. 답안에 필요한 단위는 직접 판단하세요.</p><table>${x.fields.map((f,j)=>'<tr><th>'+('ABCDEFGH'[j])+'</th><td>'+f+'</td></tr>').join('')}</table>${btn('resume','문제로 돌아가기','primary')}</div>`
 }
 function feedback(x){
-return `<div class="note"><b>${x.d} › ${x.b} · ${x.t}</b>${mathReview(x)}<p>내 답　${esc(answer(x,false))}</p>${x.work?'<p>내 계산　'+esc(x.work)+'</p>':''}<p>정답　<strong>${answer(x,true)}</strong></p><p style="white-space:pre-line"><b>정답 근거</b>　${x.e}</p>${x.i<=27&&/(않|아닌)/.test(x.q)?"<p>다음에는 발문 끝의 부정 표현을 확인하고 조건에 맞지 않는 보기를 고르세요.</p>":""}<small>학습모듈 · ${x.b}　PDF ${x.p}쪽</small></div>`}
+return `<div class="note"><b>${x.d} › ${x.b} · ${x.t}</b>${mathReview(x)}<p>내 답　${esc(answer(x,false))}</p>${x.work?'<p>연습장　'+esc(x.work)+'</p>':''}<p>정답　<strong>${answer(x,true)}</strong></p><p style="white-space:pre-line"><b>정답 근거</b>　${x.e}</p>${x.i<=27&&/(않|아닌)/.test(x.q)?"<p>다음에는 발문 끝의 부정 표현을 확인하고 조건에 맞지 않는 보기를 고르세요.</p>":""}<small>학습모듈 · ${x.b}　PDF ${x.p}쪽</small></div>`}
 function quiz(){
 const {list:a,pos:j}=s,x=a[j],last=j===a.length-1
 app.innerHTML=`<div class="exam"><div class="row"><h3>${s.title}</h3><span id="timer">${clock()}</span>${btn('map','문항 '+(j+1)+' / '+a.length+' ▾')}</div>
 <div class="line"><i style="width:${100*(j+1)/a.length}%"></i></div>
 ${openMap?'<div class="nums">'+a.map((r,n)=>btn('goto'+n,n+1,(filled(r)?'done ':'')+(n===j?'now':''))).join('')+'</div>':''}
 <section class="panel"><div class="tag">문제 ${String(j+1).padStart(2,'0')}　·　${kind(x.i)}</div><h2 class="stem">${x.q}</h2>${figure(x)}
+${x.calc?btn('reference','측정 자료 기준 보기','compact light'):''}
 ${x.checked?grade(x)?'<p class="good">정답입니다.　'+esc(answer(x,true))+'</p>':'<b class="bad">오답입니다.</b>'+feedback(x)+status("topic:"+x.t):inputs(x)}</section>
 <div class="row actions">${j?btn('prev','← 이전'):btn('home','나가기')}${s.exam&&!last?btn('submit','제출하기',''):''}${!s.exam&&!x.checked?btn('check','정답 확인','primary'):btn(last?'submit':'next',last?'결과 보기':'다음 문제 →','primary')}</div><p class="hint">${s.exam?'답안은 제출 전까지 수정할 수 있습니다.':'정답을 확인한 뒤에는 답을 변경할 수 없습니다.'}</p></div>`}
 function result(){
@@ -67,8 +72,8 @@ let a=s.list,wrong=a.filter(x=>grade(x)===false),blank=a.filter(x=>!filled(x)),g
 app.innerHTML=`<div class="exam"><section class="panel"><div class="tag">${s.title} · 풀이 결과</div><h1>${good} / ${a.length} 정답</h1><p>오답 ${wrong.length}　미응답 ${blank.length}　소요 시간 ${clock()}</p><div class="row actions">${btn('home','홈으로')}${btn('again','다시 풀기','primary')}</div></section><h2 class="section">이번에 보완할 내용</h2>${[...new Set(wrong.map(x=>x.t))].map(t=>`<div class="item"><b>${t}</b><span>${wrong.filter(x=>x.t===t).length}문항 오답</span></div>`).join('')||'틀린 문항이 없습니다.'}<h2 class="section">오답 해설 · 미응답 확인</h2>${a.map((x,j)=>grade(x)?'':`<details class="panel feedback"><summary>${j+1}번 · ${filled(x)?'오답':'미응답'}　${x.t}</summary><p>${x.q}</p>${figure(x)}${feedback(x)}</details>`).join('')}<h2 class="section">관련 항목의 최근 변화</h2>${[...new Set(a.map(x=>"topic:"+x.t))].map(status).join('')}${btn('stats','전체 학습 분석')}${btn('home','풀이 종료')}</div>`}
 function draw(){
 document.querySelectorAll('nav button').forEach(v=>v.classList.toggle('active',v.dataset.go===(mode==='stats'?'stats':'home')))
-;({home,quiz,stats,result})[mode]();if(temp)$('footer').textContent='현재 창에서만 사용 가능 · 저장 공간을 확인하세요.'}
-app.oninput=e=>{let n=e.target.dataset.n;if(n==null)return;let x=s.list[s.pos];if(n==='work'){x.work=e.target.value;if(x.calc)app.querySelector('[data-n="0"]').disabled=!x.work.trim()}else x.ans[n]=e.target.value;save()}
+;({home,quiz,stats,result,reference})[mode]();if(temp)$('footer').textContent='현재 창에서만 사용 가능 · 저장 공간을 확인하세요.'}
+app.oninput=e=>{let n=e.target.dataset.n;if(n==null)return;let x=s.list[s.pos];if(n==='work')x.work=e.target.value;else x.ans[n]=e.target.value;save()}
 app.onchange=e=>{if(e.target.tagName==='SELECT')draw()}
 document.addEventListener('click',e=>{
 let id=e.target.closest('[data-go]')?.dataset.go;if(!id)return
@@ -83,14 +88,14 @@ else if(id==='prev')s.pos--
 else if(id==='next')s.pos++
 else if(id==='clear'){x.ans=[];stay=true}
 else if(id.startsWith('pick')){x.ans=[id.slice(4)];stay=true}
-else if(id.startsWith('key')){let input=app.querySelector('[data-n="work"]');input.setRangeText(id.slice(3),input.selectionStart,input.selectionEnd,'end');input.focus();input.dispatchEvent(new Event('input',{bubbles:true}));return}
+else if(id==='reference')mode='reference'
 else if(id.startsWith('judge')){x.ans[1]=(x.labels||['합격','불합격'])[+id.at(-1)];stay=true}
 else if(id==='check'){if(!filled(x))return alert('답안을 모두 입력하세요.');x.checked=true;record(state,x,s.id)}
 else if(id==='submit'){
 let pending=s.list.findIndex(r=>!r.checked)
 if(!s.exam&&pending>=0){s.pos=pending;save();draw();return}
-let partial=s.list.findIndex(v=>v.calc&&!filled(v)&&(v.work.trim()||v.ans.some(Boolean)))
-if(partial>=0){s.pos=partial;draw();alert('계산식, 결과 및 해당 판정을 모두 작성하세요.');return}
+let partial=s.list.findIndex(v=>v.calc&&!filled(v)&&v.ans.some(Boolean))
+if(partial>=0){s.pos=partial;draw();alert('최종 답안과 판정을 모두 작성하세요.');return}
 let n=s.list.filter(v=>!filled(v)).length
 if(s.exam&&!confirm('미응답 '+n+'문항입니다. 제출 후에는 수정할 수 없습니다. 제출할까요?'))return
 s.list.forEach(r=>record(state,r,s.id));s.end=Date.now();s.final=true;mode='result'}
@@ -104,6 +109,13 @@ if(s&&!s.rev&&!s.final){
   return x
  })
  s.rev=2;save()
+}
+if(s&&s.rev===2){
+ for(const x of s.list.filter(v=>v.calc)){
+  x.q=x.q.replace('사용한 전기량을 Ah로','사용한 축전지 용량을').replace('20℃ 기준으로','표준 온도 기준으로')
+  if((s.final||x.checked)&&x.ans[0]&&x.unit)x.ans[0]+=' '+x.unit
+ }
+ s.rev=3;save()
 }
 if(s)mode=s.final?'result':'quiz'
 draw()
