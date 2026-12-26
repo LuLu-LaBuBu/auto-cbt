@@ -1,4 +1,8 @@
 export function figure(x){
+if(x.calc){
+const table='<table>'+x.fields.map((f,i)=>'<tr><th>'+('ABCDEFGH'[i])+'</th><td>'+f+'</td><td>'+x.values[i]+'</td></tr>').join('')+'</table>'
+return (x.data?figure({i:39,data:x.data}):'')+table
+}
 if(x.i===40){
 let [w,l,r]=x.data
 return `<table><tr><th>구분</th><th>앞</th><th>뒤</th></tr><tr><td>좌측 (kgf)</td><td>340</td><td>${l}</td></tr><tr><td>우측 (kgf)</td><td>338</td><td>${r}</td></tr><tr><td>주차 (kgf)</td><td>—</td><td>225</td></tr><tr><td>축중 (kgf)</td><td>630</td><td>${w}</td></tr></table>`}
