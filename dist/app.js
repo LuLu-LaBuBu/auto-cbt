@@ -1,3 +1,4 @@
+import {vary} from "./wording.js"
 import {catalog,pair,generate} from './calc.js'
 import {checks} from './math.js'
 import {extra,sets} from './drill.js'
@@ -34,6 +35,7 @@ let rows=exam?a:[...shuffle(fresh(a)),...shuffle(a.filter(x=>!fresh([x]).length)
 let list=rows.map(make)
 if(exam)list.push(...pair(state))
 if(id==='math')list=pair(state)
+list.forEach(x=>vary(x,state))
 s={rev:3,id:Date.now(),start:Date.now(),exam,title:exam?'실전 모의고사':id==='math'?'계산 집중 훈련':unit?domains[j]:sets[j][1],list,pos:0,again:id}
 mode='quiz';save()}
 const clock=()=>{let n=Math.floor(((s.end||Date.now())-s.start)/1000);return Math.floor(n/60)+':'+String(n%60).padStart(2,'0')}

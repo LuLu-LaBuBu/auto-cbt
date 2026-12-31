@@ -69,3 +69,17 @@ assert(!grade(diff))
 for(let [unit,ans] of [['Ω','옴'],['Ω','Ω'],['℃','°C'],['cm³','cc'],['Ah','A·h'],['mm','㎜'],['V','볼트']]){
  assert(checks({k:'2.00',unit,ans:['2 '+ans]}).every(Boolean))
 }
+import {vary} from './dist/wording.js'
+for(const base of [...items.map(b=>make(b)),...catalog.map((_,i)=>generate(39,i))]){
+ let state={},prev
+ for(let j=0;j<5;j++){
+ const x=vary({...base},state)
+ assert(x.q&&!x.q.includes('undefined')&&x.q!==prev,x.uid)
+ prev=x.q
+ assert.equal(x.uid,base.uid)
+ if(x.calc)assert.equal(x.q.match(/ (?:소수점 첫째|최종값만).*$/)?.[0],base.q.match(/ (?:소수점 첫째|최종값만).*$/)?.[0])
+ x.ans=x.o.length?[...base.k]:[x.calc?x.k+x.unit:x.k.split('~').at(-1),x.verdict]
+ assert.equal(grade(x),true)
+ }
+}
+console.log('113 wording rotations OK')
